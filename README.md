@@ -4,9 +4,18 @@ Give [Pi](https://pi.dev/) a file to improve and a command that scores it. Worke
 
 This independent port uses NanoClimb’s Rust engine with Pi as the agent. You don’t need nanocode.
 
-## Install from source
+## Install
 
-The npm release is [in preparation](RELEASING.md). For now, build once from source. You’ll need Pi on your PATH, Node.js 24, Rust 1.97+ with Cargo, and a Unix shell.
+```sh
+pi install npm:pi-nanoclimb
+```
+
+Restart Pi or run `/reload`, then try `/nanoclimb help`. The [npm package](https://www.npmjs.com/package/pi-nanoclimb) includes the companion skill and a prebuilt engine for macOS and glibc Linux on arm64 and x64. Use Node.js 24 or newer. No Rust toolchain required.
+
+<details>
+<summary>Build from source instead</summary>
+
+You’ll need Pi on your PATH, Node.js 24+, Rust 1.97+ with Cargo, and a Unix shell.
 
 ```sh
 git clone https://github.com/erayack/pi-nanoclimb.git
@@ -15,9 +24,11 @@ npm run build
 pi install "$PWD"
 ```
 
+</details>
+
 ## Try it
 
-The included Python example asks Pi to schedule instructions in fewer clock cycles. Start in a temporary directory:
+The [Python example](engine/examples/toy-schedule) asks Pi to schedule instructions in fewer clock cycles. From a clone of this repository, copy the example into a temporary directory:
 
 ```sh
 work=$(mktemp -d)
