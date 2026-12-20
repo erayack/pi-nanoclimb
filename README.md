@@ -26,6 +26,12 @@ pi install "$PWD"
 
 </details>
 
+## Watch the demo
+
+[![Pi workers testing two instruction schedules in Ghostty](https://raw.githubusercontent.com/erayack/pi-nanoclimb/main/media/preview.png)](https://cdn.jsdelivr.net/gh/erayack/pi-nanoclimb@main/media/demo.mp4)
+
+[Watch the 19-second recording](https://cdn.jsdelivr.net/gh/erayack/pi-nanoclimb@main/media/demo.mp4). Two scripted workers submit schedules; the real evaluator checks correctness and measures **448 → 320 → 132 cycles**. This demonstrates the workflow, not model performance.
+
 ## Try it
 
 The [Python example](engine/examples/toy-schedule) asks Pi to schedule instructions in fewer clock cycles. From a clone of this repository, copy the example into a temporary directory:

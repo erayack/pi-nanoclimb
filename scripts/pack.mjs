@@ -23,7 +23,7 @@ function pack(pkg, files, binary) {
   if (!binary) {
     const readme = readFileSync('README.md', 'utf8');
     const start = readme.indexOf('## Install');
-    const end = readme.indexOf('## Try it');
+    const end = readme.indexOf('## Watch the demo');
     if (start < 0 || end <= start) throw Error('Missing README installation sections');
     const install = `## Install
 
