@@ -1,0 +1,89 @@
+name: npm packages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_version:
+        description: 'Leave blank to test only. Enter the exact package version to publish via npm OIDC.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin-arm64, runner: macos-15 }
+          - { platform: darwin-x64, runner: macos-15-intel }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: linux-x64, runner: ubuntu-22.04 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: '24' }
+      - name: Prepare toolchain
+        run: |
+          test "$(node -p 'process.platform+"-"+process.arch')" = '${{ matrix.platform }}'
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup override set 1.97.1
+          npm install -g @earendil-works/pi-coding-agent@1.10.0
+      - run: npm test
+      - run: npm run pack:local
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.platform }}
+          path: engine/target/release/nanoclimb
+          if-no-files-found: error
+
+  package:
+    needs: native
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { path: dist/native }
+      - run: node scripts/pack.mjs
+      - run: npm install -g @earendil-works/pi-coding-agent@1.10.0
+      - run: node scripts/smoke.mjs dist/release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: npm-tarballs
+          path: dist/release/*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_version != ''
+    needs: package
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    concurrency: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: npm-tarballs, path: dist/release }
+      - name: Publish native packages before the Pi extension
+        env:
+          VERSION: ${{ inputs.publish_version }}
+        run: |
+          test "$VERSION" = "$(node -p 'require("./package.json").version')"
+          for suffix in -darwin-arm64 -darwin-x64 -linux-arm64 -linux-x64 ''; do
+            npm publish "./dist/release/pi-nanoclimb${suffix}-${VERSION}.tgz" --access public --provenance --ignore-scripts
+          done

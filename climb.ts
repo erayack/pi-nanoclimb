@@ -4,8 +4,30 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
+import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 
-const engine = fileURLToPath(new URL('./engine/target/release/nanoclimb', import.meta.url));
+export function resolveEngine(): string {
+  const require = createRequire(import.meta.url);
+  const { nativeHashes, version } = require('./package.json');
+  if (!nativeHashes) {
+    const local = fileURLToPath(new URL('./engine/target/release/nanoclimb', import.meta.url));
+    if (existsSync(local)) return local;
+    throw Error(`Missing engine. Run npm run build in ${fileURLToPath(new URL('.', import.meta.url))}`);
+  }
+  const key = `${process.platform}-${process.arch}`;
+  if (!nativeHashes[key]) throw Error(`No NanoClimb binary for ${key}. Build from source instead.`);
+  const pkg = `pi-nanoclimb-${key}`;
+  let binary: string;
+  try {
+    binary = require.resolve(`${pkg}/nanoclimb`);
+  } catch {
+    throw Error(`Missing ${pkg}@${version}. Reinstall with optional dependencies enabled, or build from source.`);
+  }
+  const hash = createHash('sha256').update(readFileSync(binary)).digest('hex');
+  if (hash !== nativeHashes[key]) throw Error(`Unexpected ${pkg} binary. Reinstall pi-nanoclimb@${version}.`);
+  return binary;
+}
 const help = `/nanoclimb init --keep schedule.py --eval 'python3 eval.py' --min --unit cycles
 /nanoclimb init "goal"  (Pi setup agent)
 /nanoclimb eval [--best] | status | stop
@@ -99,7 +121,7 @@ export function register(pi: ExtensionAPI, agentDir: string) {
       active.stop();
       return;
     }
-    if (!existsSync(engine)) throw Error(`Missing engine. Run npm run build in ${fileURLToPath(new URL('.', import.meta.url))}`);
+    const engine = resolveEngine();
     const readOnly = action === 'status';
     if (!readOnly && active) throw Error('Already running; use /nanoclimb status or stop');
     if (!readOnly && !ctx.hasUI) throw Error('Use interactive Pi to confirm execution');

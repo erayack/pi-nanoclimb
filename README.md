@@ -4,9 +4,9 @@ Give [Pi](https://pi.dev/) a file to improve and a command that scores it. Worke
 
 This independent port uses NanoClimb’s Rust engine with Pi as the agent. You don’t need nanocode.
 
-## Install
+## Install from source
 
-You’ll need Pi on your PATH, Node.js 24, Rust 1.97+ with Cargo, and a Unix shell.
+The npm release is [in preparation](RELEASING.md). For now, build once from source. You’ll need Pi on your PATH, Node.js 24, Rust 1.97+ with Cargo, and a Unix shell.
 
 ```sh
 git clone https://github.com/erayack/pi-nanoclimb.git

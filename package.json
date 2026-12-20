@@ -3,12 +3,16 @@
   "version": "0.1.0",
   "description": "NanoClimb's Rust optimizer with native Pi workers and referee",
   "author": "Eray Acikgoz",
-  "repository": "github:erayack/pi-nanoclimb",
+  "repository": { "type": "git", "url": "git+https://github.com/erayack/pi-nanoclimb.git" },
+  "private": true,
+  "engines": { "node": ">=24" },
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*" },
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "keywords": ["pi-package"],
   "pi": { "extensions": ["./index.ts"], "skills": ["./skills"] },
   "scripts": {
+    "pack:local": "npm run build && node scripts/pack.mjs --local && node scripts/smoke.mjs",
     "build": "cargo build --release --locked --manifest-path engine/Cargo.toml",
     "test": "npm run build && cargo test --locked --manifest-path engine/Cargo.toml -- --test-threads=1 && node --test test/*.test.ts"
   }
